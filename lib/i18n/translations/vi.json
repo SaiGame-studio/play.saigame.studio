@@ -277,6 +277,14 @@
     }
   },
   "twoFactor": {
+    "authenticatorConnected": "Đã kết nối ứng dụng xác thực.",
+    "authenticatorLocked": "Bạn phải duy trì kết nối với ứng dụng xác thực khi đang sở hữu hoặc là thành viên của một studio.",
+    "gameScope": "Xác thực hai bước khi đăng nhập game",
+    "gameScopeHelp": "Yêu cầu mã khi đăng nhập vào game có hỗ trợ xác thực hai bước.",
+    "gameScopeProof": "Nhập mã mới để tắt xác thực hai bước khi đăng nhập game.",
+    "turnOffScope": "Tắt",
+    "turnOffGameTitle": "Tắt xác thực hai bước khi đăng nhập game?",
+    "continueScope": "Tiếp tục",
     "codeRequired": "Nhập mã Authenticator hoặc mã khôi phục để tiếp tục.",
     "enabled": "2FA đang bật.",
     "disabled": "2FA đang tắt.",

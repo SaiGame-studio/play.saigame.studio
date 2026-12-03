@@ -277,6 +277,14 @@
     }
   },
   "twoFactor": {
+    "authenticatorConnected": "Authenticator connected.",
+    "authenticatorLocked": "You must keep your authenticator connected while you own or belong to a studio.",
+    "gameScope": "Game sign-in 2FA",
+    "gameScopeHelp": "Ask for a code when signing in to games that support 2FA.",
+    "gameScopeProof": "Enter a fresh code to turn off two-factor verification when signing in to games.",
+    "turnOffScope": "Turn off",
+    "turnOffGameTitle": "Turn off game sign-in 2FA?",
+    "continueScope": "Continue",
     "codeRequired": "Enter your Authenticator code or a recovery code to continue.",
     "enabled": "2FA is enabled.",
     "disabled": "2FA is disabled.",

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/contexts/auth-context";
+import { useConfirm } from "@/contexts/confirm-context";
 import { useTranslation } from "@/lib/i18n/use-translation";
 import { factorProof, validFactorProof, twoFactorApi, twoFactorErrorKey, type TwoFactorSetup, type TwoFactorStatus, type TwoFactorChange } from "@/lib/two-factor-api";
 import { Button } from "@/components/ui/button";
@@ -8,12 +9,13 @@ import { TwoFactorProofInput } from "@/components/auth/two-factor-proof-input";
 import { TwoFactorRecoveryCodes } from "@/components/auth/two-factor-recovery-codes";
 import { ApiError } from "@/lib/api-client";
 import { RefreshCw } from "lucide-react";
-type SecurityAction = "disable" | "replace" | "regenerate" | null;
+type SecurityAction = "disable" | "replace" | "regenerate" | "game_login" | null;
 export function TwoFactorSettings({ id }: {
     id: string;
 }) {
     const { t } = useTranslation();
     const { logout, user, requireReauthentication } = useAuth();
+    const confirm = useConfirm();
     const [status, setStatus] = useState<TwoFactorStatus | null>(null);
     const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
     const [action, setAction] = useState<SecurityAction>(null);
@@ -93,7 +95,31 @@ export function TwoFactorSettings({ id }: {
         }
     };
     const submitting = useRef(false);
-    const trusted = !setup && status?.enabled === true && status.verification_required === false;
+    const trusted = action !== "game_login" && !setup && status?.enabled === true && status.verification_required === false;
+    const toggleGamePreference = async () => {
+        if (submitting.current || locked || typeof status?.game_login_2fa_enabled !== "boolean") return;
+        reset();
+        if (status.game_login_2fa_enabled) {
+            const confirmed = await confirm({
+                id: "user-2fa-game-confirm",
+                title: t("twoFactor.turnOffGameTitle"),
+                description: t("twoFactor.gameScopeProof"),
+                confirmText: t("twoFactor.continueScope"),
+            });
+            if (confirmed) setAction("game_login");
+            return;
+        }
+        submitting.current = true;
+        setBusy(true);
+        try {
+            setStatus(await twoFactorApi.setGamePreference(true));
+        } catch (err) {
+            handleError(err);
+        } finally {
+            submitting.current = false;
+            setBusy(false);
+        }
+    };
     const submit = async (event?: FormEvent, value = code) => {
         event?.preventDefault();
         if (submitting.current || lockedUntil > Date.now() || (!trusted && !validFactorProof(value, recovery)) || (!setup && !action) || (action === "disable" && !status?.can_disable))
@@ -102,6 +128,11 @@ export function TwoFactorSettings({ id }: {
         setBusy(true);
         setError("");
         try {
+            if (action === "game_login") {
+                setStatus(await twoFactorApi.setGamePreference(false, factorProof(value, recovery)));
+                reset();
+                return;
+            }
             if (action === "replace" && !setup) {
                 setSetup(await twoFactorApi.replacementSetup(factorProof(value, recovery)));
                 setCode("");
@@ -119,7 +150,7 @@ export function TwoFactorSettings({ id }: {
         }
         catch (err) {
             handleError(err);
-            twoFactorApi.status().then(setStatus).catch(() => undefined);
+            if (action !== "game_login") twoFactorApi.status().then(setStatus).catch(() => undefined);
         }
         finally {
             submitting.current = false;
@@ -127,7 +158,7 @@ export function TwoFactorSettings({ id }: {
         }
     };
     const hasForm = setup !== null || action !== null;
-    const submitKey = setup ? "twoFactor.confirm" : action === "replace" ? "twoFactor.continueReplacement" : action === "regenerate" ? "twoFactor.regenerateCodes" : "twoFactor.disable";
+    const submitKey = action === "game_login" ? "twoFactor.turnOffScope" : setup ? "twoFactor.confirm" : action === "replace" ? "twoFactor.continueReplacement" : action === "regenerate" ? "twoFactor.regenerateCodes" : "twoFactor.disable";
     return <section id={id} className={`${id} h-full rounded-md border border-border bg-card/70 p-6`}>
         <header id="user-2fa-header" className="user-2fa-header mb-4 flex items-center justify-between gap-3">
             <h2 id="user-2fa-title" className="user-2fa-title font-display text-xl font-semibold">{t("twoFactor.title")}</h2>
@@ -141,24 +172,36 @@ export function TwoFactorSettings({ id }: {
                 <p id="user-2fa-completed-message" className="user-2fa-completed-message text-sm">{t("twoFactor.changed")}</p>
                 <Button id="user-2fa-sign-in" onClick={logout} className="user-2fa-sign-in">{t("twoFactor.signInAgain")}</Button>
             </div> : status && <>
-                <p id="user-2fa-status" className={"user-2fa-status" + " " + (status.enabled ? "text-sm" : "text-sm text-amber-600 dark:text-amber-400")}>{t(status.enabled ? "twoFactor.enabled" : "twoFactor.disabled")}</p>
+                <p id="user-2fa-status" className={"user-2fa-status" + " " + (status.enabled ? "text-sm" : "text-sm text-amber-600 dark:text-amber-400")}>{t(status.enabled ? "twoFactor.authenticatorConnected" : "twoFactor.disabled")}</p>
                 {!status.available && <p id="user-2fa-unavailable" className="user-2fa-unavailable text-sm text-muted-foreground">{t("twoFactor.unavailable")}</p>}
+                {!hasForm && status.enabled && status.game_login_2fa_enabled !== undefined && <div id="user-2fa-game-row" className="user-2fa-game-row flex items-center justify-between gap-4">
+                    <div id="user-2fa-game-copy" className="user-2fa-game-copy">
+                        <p id="user-2fa-game-label" className="user-2fa-game-label text-sm font-medium">{t("twoFactor.gameScope")}</p>
+                        <p id="user-2fa-game-help" className="user-2fa-game-help text-sm text-muted-foreground">{t("twoFactor.gameScopeHelp")}</p>
+                    </div>
+                    <button id="user-2fa-game-switch" type="button" role="switch" aria-checked={status.game_login_2fa_enabled} aria-labelledby="user-2fa-game-label" aria-describedby="user-2fa-game-help"
+                        className="user-2fa-game-switch group inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent bg-muted-foreground/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-checked:bg-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={busy || locked || statusLoading || !status.available} onClick={() => void toggleGamePreference()}>
+                        <span id="user-2fa-game-switch-thumb" className="user-2fa-game-switch-thumb block h-5 w-5 rounded-full bg-background transition-transform group-aria-checked:translate-x-5" aria-hidden />
+                    </button>
+                </div>}
                 {status.enabled && <p id="user-2fa-recovery-count" className="user-2fa-recovery-count text-sm">{t("twoFactor.codesRemaining", { count: status.recovery_codes_remaining })}</p>}
                 {status.enabled && status.recovery_codes_remaining === 0 && <p id="user-2fa-recovery-warning" className="user-2fa-recovery-warning text-sm text-destructive">{t("twoFactor.noRecoveryCodes")}</p>}
                 {!hasForm && <div id="user-2fa-management-actions" className="user-2fa-management-actions flex flex-wrap gap-2">
                     {!status.enabled ? <Button id="user-2fa-enable" disabled={busy || locked || !status.available} onClick={begin} className="user-2fa-enable">{t("twoFactor.enable")}</Button> : <>
-                        <Button id="user-2fa-replace" variant="outline" disabled={busy || locked || !status.available} onClick={() => selectAction("replace")} className="user-2fa-replace">{t("twoFactor.changeDevice")}</Button>
-                        <Button id="user-2fa-regenerate" variant="outline" disabled={busy || locked} onClick={() => selectAction("regenerate")} className="user-2fa-regenerate">{t("twoFactor.regenerateCodes")}</Button>
+                        <Button id="user-2fa-replace" variant="outline" disabled={busy || locked || !status.available} onClick={() => selectAction("replace")} className="user-2fa-replace h-auto min-h-11 max-w-full whitespace-normal py-2 text-center">{t("twoFactor.changeDevice")}</Button>
+                        <Button id="user-2fa-regenerate" variant="outline" disabled={busy || locked} onClick={() => selectAction("regenerate")} className="user-2fa-regenerate h-auto min-h-11 max-w-full whitespace-normal py-2 text-center">{t("twoFactor.regenerateCodes")}</Button>
                     </>}
                 </div>}
                 {!hasForm && status.enabled && <div id="user-2fa-disable-row" className="user-2fa-disable-row flex flex-wrap items-center gap-2">
-                    <Button id="user-2fa-disable" variant="outline" disabled={busy || locked || !status.can_disable} onClick={() => selectAction("disable")} className="user-2fa-disable">{t("twoFactor.disable")}</Button>
+                    <Button id="user-2fa-disable" variant="outline" disabled={busy || locked || !status.can_disable} onClick={() => selectAction("disable")} className="user-2fa-disable h-auto min-h-11 max-w-full whitespace-normal py-2 text-center">{t("twoFactor.disable")}</Button>
                     {!status.can_disable && <div id="user-2fa-disable-notes" className="user-2fa-disable-notes text-sm text-muted-foreground">
-                        <p id="user-2fa-studio-lock" className="user-2fa-studio-lock text-amber-600 dark:text-amber-400">{t("twoFactor.studioLocked")}</p>
+                        <p id="user-2fa-studio-lock" className="user-2fa-studio-lock text-amber-600 dark:text-amber-400">{t("twoFactor.authenticatorLocked")}</p>
                     </div>}
                 </div>}
                 {action === "replace" && <p id="user-2fa-replace-help" className="user-2fa-replace-help text-sm text-muted-foreground">{t(setup ? "twoFactor.replacementScanHelp" : "twoFactor.replacementHelp")}</p>}
                 {action === "regenerate" && <p id="user-2fa-regenerate-help" className="user-2fa-regenerate-help text-sm text-muted-foreground">{t("twoFactor.regenerateHelp")}</p>}
+                {action === "game_login" && <p id="user-2fa-game-proof-help" className="user-2fa-game-proof-help text-sm">{t("twoFactor.gameScopeProof")}</p>}
                 {setup && <div id="user-2fa-setup" className="user-2fa-setup space-y-3">
                     <p id="user-2fa-scan-help" className="user-2fa-scan-help text-sm">{t("twoFactor.scan")}</p>
                     <img id="user-2fa-qr" src={setup.qr_code} alt={t("twoFactor.qrAlt")} width={256} height={256} className="user-2fa-qr"/>

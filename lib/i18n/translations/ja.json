@@ -277,6 +277,14 @@
     }
   },
   "twoFactor": {
+    "authenticatorConnected": "認証アプリは連携済みです。",
+    "authenticatorLocked": "スタジオを所有している間、または所属している間は、認証アプリの連携を維持する必要があります。",
+    "gameScope": "ゲームログインの2段階認証",
+    "gameScopeHelp": "2段階認証に対応したゲームへのログイン時にコードを求めます。",
+    "gameScopeProof": "ゲームログインの2段階認証を無効にするには、新しいコードを入力してください。",
+    "turnOffScope": "無効にする",
+    "turnOffGameTitle": "ゲームログインの2段階認証を無効にしますか？",
+    "continueScope": "続ける",
     "codeRequired": "続行するには認証アプリのコードまたはリカバリーコードを入力してください。",
     "enabled": "2FA は有効です。",
     "disabled": "2FA は無効です。",
