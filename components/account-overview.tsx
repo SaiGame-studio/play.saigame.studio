@@ -75,7 +75,7 @@ export function AccountOverview() {
         </div>
       </header>
 
-      <div id="account-overview-tabs" role="tablist" aria-label={t("home.account")} className="account-overview-tabs mb-8 flex gap-1 overflow-x-auto border-b border-border">
+      <div id="account-overview-tabs" role="tablist" aria-label={t("home.account")} className="account-overview-tabs mb-8 flex gap-1 border-b border-border">
         {ACCOUNT_TABS.map((key) => {
           const selected = tab === key;
           return (
