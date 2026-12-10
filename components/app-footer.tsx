@@ -4,7 +4,7 @@ import { GAME_SITE_URL, STUDIO_URL } from "@/lib/config";
 import { GAME_SITE_NAME, SITE_NAME, STUDIO_SITE_NAME } from "@/lib/site-config";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
-/** Site footer: brand, copyright and links to the Sai Game website and the Studio site. */
+/** Site footer: brand, copyright and links to the Sai Game website, the Studio site and the privacy policy. */
 export function AppFooter() {
   const { t } = useTranslation();
   const year = new Date().getFullYear();
@@ -28,6 +28,9 @@ export function AppFooter() {
           </a>
           <a id="app-footer-studio-link" href={STUDIO_URL} className="app-footer-studio-link hover:text-foreground hover:underline">
             {STUDIO_SITE_NAME}
+          </a>
+          <a id="app-footer-privacy-link" href={t("legal.privacyPolicyUrl")} className="app-footer-privacy-link hover:text-foreground hover:underline">
+            {t("legal.privacyPolicy")}
           </a>
         </nav>
       </div>

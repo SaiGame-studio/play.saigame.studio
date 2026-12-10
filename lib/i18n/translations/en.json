@@ -333,5 +333,9 @@
     "body": "You are signed in here as {name} ({email}), but the game is signed in to a different account.",
     "relogin": "Sign out and sign in again",
     "dismiss": "Keep this account"
+  },
+  "legal": {
+    "privacyPolicy": "Privacy Policy",
+    "privacyPolicyUrl": "https://saigame.studio/privacy-policy/"
   }
 }
