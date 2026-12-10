@@ -4,7 +4,7 @@ import { GAME_SITE_URL, STUDIO_URL } from "@/lib/config";
 import { GAME_SITE_NAME, SITE_NAME, STUDIO_SITE_NAME } from "@/lib/site-config";
 import { useTranslation } from "@/lib/i18n/use-translation";
 
-/** Site footer: brand, copyright and links to the Sai Game website and the Studio site. */
+/** Site footer: brand, copyright, product links and legal policies. */
 export function AppFooter() {
   const { t } = useTranslation();
   const year = new Date().getFullYear();
@@ -22,12 +22,18 @@ export function AppFooter() {
             {t("footer.copyright", { year })}
           </span>
         </div>
-        <nav id="app-footer-links" className="app-footer-links flex items-center gap-4">
+        <nav id="app-footer-links" className="app-footer-links flex flex-wrap items-center gap-x-4 gap-y-2">
           <a id="app-footer-game-link" href={GAME_SITE_URL} className="app-footer-game-link hover:text-foreground hover:underline">
             {GAME_SITE_NAME}
           </a>
           <a id="app-footer-studio-link" href={STUDIO_URL} className="app-footer-studio-link hover:text-foreground hover:underline">
             {STUDIO_SITE_NAME}
+          </a>
+          <a id="app-footer-privacy-link" href={t("legal.privacyPolicyUrl")} className="app-footer-privacy-link text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            {t("legal.privacyPolicy")}
+          </a>
+          <a id="app-footer-transaction-policies-link" href={t("legal.transactionPoliciesUrl")} className="app-footer-transaction-policies-link text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+            {t("legal.transactionPolicies")}
           </a>
         </nav>
       </div>

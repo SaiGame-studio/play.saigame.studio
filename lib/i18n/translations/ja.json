@@ -333,5 +333,11 @@
     "body": "ここでは {name}（{email}）でログインしていますが、ゲームは別のアカウントでログインしています。",
     "relogin": "ログアウトして再ログイン",
     "dismiss": "このアカウントを使う"
+  },
+  "legal": {
+    "privacyPolicy": "プライバシーポリシー",
+    "privacyPolicyUrl": "https://saigame.studio/ja/privacy-policy/",
+    "transactionPolicies": "取引ポリシー",
+    "transactionPoliciesUrl": "https://saigame.studio/ja/transaction-policies/"
   }
 }
